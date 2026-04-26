@@ -1,0 +1,105 @@
+    1  nmcli device status
+    2  nmcli connection show
+    3  ip addr show enp0s1
+    4  ip route
+    5  hostnamectl set-hostname mephi-2026.domain.local
+    6  hostnamectl 
+    7  nmcli con mod "Wired connection 1" ipv4.addresses 192.168.1.100/24 ipv4.gateway 192.168.1.1 ipv4.dns 8.8.8.8 ipv4.method manual connection.autoconnect yes
+    8  nmcli con up "Wired connection 1"
+    9  ip addr show enp0s1
+   10  ip route
+   11  nmcli con show "Wired connection 1" | grep -E 'ipv4.method|ipv4.addresses|ipv4.gateway|ipv4.dns'
+   12  ip route > /tmp/network_check.txt
+   15  ping -c 4 8.8.8.8 >> /tmp/network_check.txt
+   16  ping -c 4 192.168.1.1 >> /tmp/network_check.txt
+   17  cat /tmp/network_check.txt 
+   18  dnf install -y nginx tcpdump libcap-ng-utils
+   19  dnf install -y policycoreutils-python-utils firewalld git curl wget dnf-plugins-core
+   20  dnf download --destdir /tmp tcpdump
+   21  rpm -Uvh --replacepkgs /tmp/tcpdump*.rpm
+   22  rpm -q tcpdump
+   23  mkdir gnu-linux-session
+   24  cd gnu-linux-session/
+   25  cp /tmp/tcpdump*.rpm ~/gnu-linux-session/tcpdump.rpm
+   26  ls
+   27  cp /tmp/network_check.txt ~/gnu-linux-session/
+   28  ls
+   29  lsblk -f
+   30  dd if=/dev/zero of=~/mephi-data.img bs=1M count=1024
+   31  cd ..
+   32  ls
+   33  losetup -fP ~/mephi-data.img 
+   34  losetup -a
+   35  losetup -j /var/lib/mephi/mephi-data.img
+   36  losetup -j ~/mephi-data.img
+   37  parted -s /dev/loop0 mklabel gpt
+   38  parted -s /dev/loop0 mkpart primary ext4 0% 100%
+   39  partprobe /dev/loop0
+   40  lsblk -f /dev/loop0
+   41  mkfs.ext4 -F -L MEPHI_DATA /dev/loop0p1
+   42  mkdir -p /data/mephi-web
+   43  mount /dev/loop0p1 /data/mephi-web
+   44  echo 'LABEL=MEPHI_DATA /data/mephi-web ext4 defaults 0 2' >> /etc/fstab
+   45  echo "MEPHI nginx test" > /data/mephi-web/index.html
+   46  grep -R "root " /etc/nginx/nginx.conf /etc/nginx/conf.d/*.conf
+   47  vi /etc/nginx/conf.d/nginx.conf
+   48  ls /etc/nginx/conf.d/
+   49  ls -la /etc/nginx/conf.d/
+   50  vi /etc/nginx/nginx.conf
+   51  nginx -t
+   52  systemctl enable --now nginx
+   53  systemctl status nginx --no-pager
+   54  systemctl is-active firewalld
+   55  firewall-cmd --permanent --add-service=http
+   56  firewall-cmd --reload
+   57  curl http://localhost
+   58  cat /data/mephi-web/index.html 
+   59  chmod 644 /data/mephi-web/index.html
+   60  chmod 755 /data
+   61  chmod 755 /data/mephi-web
+   62  curl http://localhost
+   63  semanage fcontext -a -t httpd_sys_content_t '/data/mephi-web(/.*)?'
+   64  curl http://localhost
+   65  restorecon -Rv /data/mephi-web
+   66  curl http://localhost
+   67  journalctl -u nginx --since "5 minutes ago" > /tmp/nginx_recent_logs.txt
+   68  cp /tmp/nginx_recent_logs.txt ./gnu-linux-session/
+   69  cat ./gnu-linux-session/nginx_recent_logs.txt 
+   70  groupadd -f mephi-devs
+   71  useradd -m mephi-admin
+   72  usermod -aG mephi-devs mephi-admin
+   73  passwd mephi-admin
+   74  chown mephi-admin:mephi-devs /data/mephi-web
+   75  chmod 2775 /data/mephi-web
+   76  getenforce
+   77  getcap /usr/sbin/tcpdump
+   78  ls -l /usr/sbin/tcpdump
+   79  chmod u-s /usr/sbin/tcpdump
+   80  ls -l /usr/sbin/tcpdump
+   81  setcap cap_net_raw,cap_net_admin+ep /usr/sbin/tcpdump
+   82  getcap /usr/sbin/tcpdump
+   83  runuser -u mephi-admin -- /usr/sbin/tcpdump --help
+   84  getenforce > ~/gnu-linux-session/selinux_status.txt
+   85  ls -Zd /data/mephi-web > ~/gnu-linux-session/file_contexts.txt
+   86  getcap /usr/sbin/tcpdump > ~/gnu-linux-session/tcpdump_capabilities.txt
+   87  printf "root\n" > /etc/security/denied_users
+   88  chmod 600 /etc/security/denied_users
+   89  chown root:root /etc/security/denied_users
+   90  grep -q "pam_listfile.so.*denied_users" /etc/pam.d/login || sed -i '2i auth required pam_listfile.so item=user sense=deny file=/etc/security/denied_users onerr=succeed' /etc/pam.d/login
+   91  grep -q "pam_listfile.so.*denied_users" /etc/pam.d/sshd || sed -i '2i auth required pam_listfile.so item=user sense=deny file=/etc/security/denied_users onerr=succeed' /etc/pam.d/sshd
+   92  vi /etc/ssh/sshd_config.d/50-redhat.conf 
+   93  printf "PermitRootLogin no\nUsePAM yes\n" > /etc/ssh/sshd_config.d/00-disable-root-login.conf
+   94  sshd -t
+   95  systemctl restart sshd
+   96  runuser -u mephi-admin -- bash -c 'echo "Hello from Student: 369194" > /data/mephi-web/index.html'
+   97  rm -f /data/mephi-web/index.html
+   98  runuser -u mephi-admin -- bash -c 'echo "Hello from Student: 369194" > /data/mephi-web/index.html'
+   99  curl http://localhost
+  100  curl http://192.168.1.100
+  101  cd gnu-linux-session/
+  102  ls -la
+  103  rm -rf tcpdump
+  104  ls -la
+  105  rm -rf tcpdump.rpm 
+  106  ls -la
+  107  history > ./project_history.txt
